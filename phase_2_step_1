@@ -1,0 +1,56 @@
+# phase_2_step_1.py
+
+import pickle
+import numpy as np
+from sklearn.preprocessing import LabelEncoder
+from sklearn.svm import SVC
+from sklearn.neighbors import KNeighborsClassifier
+import os
+
+def train_face_classifier(
+    embeddings_path="dataset/embeddings.pkl", 
+    model_output_path="dataset/face_classifier.pkl",
+    model_type="svm",  # change to "knn" if you want
+    knn_neighbors=3
+):
+    # Check if file exists
+    if not os.path.exists(embeddings_path):
+        raise FileNotFoundError(f"Embedding file not found at: {embeddings_path}")
+
+    # Load embeddings
+    with open(embeddings_path, "rb") as f:
+        data = pickle.load(f)
+
+    if "embeddings" not in data or "labels" not in data:
+        raise KeyError("The loaded data must contain 'embeddings' and 'labels' keys.")
+
+    embeddings = np.array(data["embeddings"])
+    labels = np.array(data["labels"])
+
+    print(f"[INFO] Loaded {len(labels)} face embeddings.")
+
+    # Encode the labels as integers
+    le = LabelEncoder()
+    labels_encoded = le.fit_transform(labels)
+
+    # Choose model
+    if model_type == "svm":
+        print("[INFO] Training SVM classifier...")
+        model = SVC(kernel='linear', probability=True)
+    elif model_type == "knn":
+        print(f"[INFO] Training KNN classifier with k={knn_neighbors}...")
+        model = KNeighborsClassifier(n_neighbors=knn_neighbors, metric='euclidean')
+    else:
+        raise ValueError("Unsupported model_type. Use 'svm' or 'knn'.")
+
+    # Train the model
+    model.fit(embeddings, labels_encoded)
+
+    # Save the model and label encoder
+    with open(model_output_path, "wb") as f:
+        pickle.dump((model, le), f)
+
+    print(f"[INFO] Model saved to: {model_output_path}")
+
+if __name__ == "__main__":
+    train_face_classifier()
